@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>基建财务工作台 · 每日财税讯息</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏗️</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <!-- jsPDF for PDF export -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <!-- ========== 顶部导航 ========== -->
+  <header class="app-header">
+    <div class="header-left">
+      <span class="logo">🏗️</span>
+      <h1>基建财务工作台</h1>
+    </div>
+    <div class="header-right">
+      <span class="today-date" id="todayDate"></span>
+      <button class="btn btn-outline" id="btnRefresh" title="自动更新">🔄 自动更新</button>
+      <button class="btn btn-primary" id="btnExportPDF" title="导出PDF简报">📄 导出PDF</button>
+    </div>
+  </header>
+
+  <!-- ========== 搜索栏 ========== -->
+  <section class="search-bar">
+    <div class="search-input-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="搜索财税知识、政策法规、行业信息..." autocomplete="off">
+      <button class="search-clear" id="searchClear" style="display:none;">✕</button>
+    </div>
+    <div class="search-tags">
+      <span class="tag" data-kw="保理">保理</span>
+      <span class="tag" data-kw="保函">保函</span>
+      <span class="tag" data-kw="报建">报建</span>
+      <span class="tag" data-kw="两制平台">两制平台</span>
+      <span class="tag" data-kw="工抵房">工抵房</span>
+      <span class="tag" data-kw="增值税">增值税</span>
+      <span class="tag" data-kw="企业所得税">企业所得税</span>
+      <span class="tag" data-kw="合理避税">合理避税</span>
+    </div>
+  </section>
+
+  <!-- ========== 常用平台书签 ========== -->
+  <section class="bookmarks-section">
+    <div class="section-header">
+      <h2>📌 常用平台</h2>
+      <button class="btn btn-sm btn-ghost" id="btnAddBookmark">＋ 添加书签</button>
+    </div>
+    <div class="bookmarks-grid" id="bookmarksGrid">
+      <!-- 动态渲染 -->
+    </div>
+  </section>
+
+  <!-- ========== 每日讯息 ========== -->
+  <section class="daily-section">
+    <div class="section-header">
+      <h2>📰 今日讯息 <small id="dailyDateLabel"></small></h2>
+      <span class="update-hint" id="updateHint"></span>
+    </div>
+    <div class="daily-cards" id="dailyCards">
+      <!-- 动态渲染 -->
+    </div>
+  </section>
+
+  <!-- ========== 收藏列表 ========== -->
+  <section class="favorites-section" id="favoritesSection" style="display:none;">
+    <div class="section-header">
+      <h2>⭐ 我的收藏</h2>
+      <button class="btn btn-sm btn-ghost" id="btnClearFav">清空</button>
+    </div>
+    <div class="favorites-list" id="favoritesList">
+      <!-- 动态渲染 -->
+    </div>
+  </section>
+
+  <!-- ========== 搜索结果 ========== -->
+  <section class="search-results" id="searchResults" style="display:none;">
+    <div class="section-header">
+      <h2>🔍 搜索结果</h2>
+      <button class="btn btn-sm btn-ghost" id="btnCloseSearch">关闭</button>
+    </div>
+    <div class="search-results-list" id="searchResultsList"></div>
+  </section>
+
+  <!-- ========== 添加书签弹窗 ========== -->
+  <div class="modal-overlay" id="bookmarkModal" style="display:none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>添加常用平台书签</h3>
+        <button class="modal-close" id="btnCloseModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>名称</label>
+          <input type="text" id="bmName" placeholder="如：国家税务总局">
+        </div>
+        <div class="form-group">
+          <label>网址</label>
+          <input type="text" id="bmUrl" placeholder="https://...">
+        </div>
+        <div class="form-group">
+          <label>图标 (emoji)</label>
+          <input type="text" id="bmIcon" placeholder="如：🏛️" maxlength="4">
+        </div>
+        <div class="form-group">
+          <label>分类</label>
+          <select id="bmCategory">
+            <option value="税务">税务</option>
+            <option value="财务">财务</option>
+            <option value="工程">工程</option>
+            <option value="工具">工具</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="btnCancelBm">取消</button>
+        <button class="btn btn-primary" id="btnSaveBm">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 讯息详情弹窗 ========== -->
+  <div class="modal-overlay" id="detailModal" style="display:none;">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="detailTitle"></h3>
+        <button class="modal-close" id="btnCloseDetail">✕</button>
+      </div>
+      <div class="modal-body" id="detailBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="btnFavItem">⭐ 收藏</button>
+        <button class="btn btn-primary" id="btnSourceLink" target="_blank">查看原文</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <p>基建财务工作台 · 每日财税讯息 v1.0</p>
+    <p>数据仅供参考，具体以官方发布为准</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
